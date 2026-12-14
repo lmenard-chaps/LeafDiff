@@ -98,6 +98,8 @@ export function FilesTab({ state, pr }: { state: PrState; pr: PrDetail }) {
   const changeOffer = prOpen && !pr.crossRepository ? fixOffer : null
   const diffMode = useLayout((s) => s.diffMode)
   const setDiffMode = useLayout((s) => s.setDiffMode)
+  const wrap = useLayout((s) => s.wrap)
+  const setWrap = useLayout((s) => s.setWrap)
   const fileW = useLayout((s) => s.fileW)
   const connectors = useConnectors()
   const kind = connectors.data?.find((c) => c.id === id.connector)?.kind ?? 'github'
@@ -339,6 +341,9 @@ export function FilesTab({ state, pr }: { state: PrState; pr: PrDetail }) {
             </button>
           ))}
         </div>
+        <Button size="xs" variant={wrap ? 'secondary' : 'ghost'} aria-pressed={wrap} title="Long lines go on to the next line" onClick={() => setWrap(!wrap)}>
+          Wrap lines
+        </Button>
         {diffMode === 'all' && list.length > 0 && (
           <Button size="xs" variant="ghost" onClick={() => setCollapsed(Object.fromEntries(list.map((f) => [f.path, anyOpen])))}>
             {anyOpen ? 'Collapse all' : 'Expand all'}
@@ -386,8 +391,8 @@ export function FilesTab({ state, pr }: { state: PrState; pr: PrDetail }) {
           <Resizer panel="fileW" dir={1} label="Resize file list" quiet />
           <div ref={area} className="flex min-w-0 flex-1 flex-col gap-3 pl-2">
             {diffMode === 'one' && one && (
-              <div className="overflow-hidden rounded-[14px] bg-muted">
-                <div className="flex items-center gap-3 border-b px-3 py-1.5">
+              <div className="overflow-clip rounded-[14px] bg-muted">
+                <div className="sticky top-0 z-10 flex items-center gap-3 rounded-t-[14px] border-b bg-muted px-3 py-1.5">
                   <span {...dragSource(() => fileDrag(one), one.path)} title="Drag to ask for a change, explain, comment or mark it viewed" className="min-w-0 flex-1 cursor-grab truncate font-mono text-[length:var(--code-size)] active:cursor-grabbing">
                     {one.path}
                   </span>
@@ -413,8 +418,8 @@ export function FilesTab({ state, pr }: { state: PrState; pr: PrDetail }) {
               list.map((f) => {
                 const folded = isCollapsed(f)
                 return (
-                  <div key={f.path} id={blockId(f)} className="file-block overflow-hidden rounded-[14px] bg-muted">
-                    <div className={cn('flex items-center gap-3 px-2 py-1.5', !folded && 'border-b')}>
+                  <div key={f.path} id={blockId(f)} className="file-block overflow-clip rounded-[14px] bg-muted">
+                    <div className={cn('flex items-center gap-3 rounded-t-[14px] bg-muted px-2 py-1.5', !folded && 'sticky top-0 z-10 border-b')}>
                       <Button
                         size="icon-xs"
                         variant="ghost"

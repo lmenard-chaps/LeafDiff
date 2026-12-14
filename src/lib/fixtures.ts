@@ -142,7 +142,7 @@ const detail: PrDetail = {
   state: 'OPEN',
   draft: false,
   author: 'ana',
-  headRef: 'ana/pin-digest',
+  headRef: 'shop-412/pin-digest',
   headSha: SHA,
   baseRef: 'main',
   crossRepository: false,

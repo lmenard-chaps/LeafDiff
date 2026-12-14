@@ -67,7 +67,7 @@ Not yet: automatic reviews.
 
 1. **Connectors**: Settings › Accounts. Add one per account and host: GitHub, GitHub Enterprise (your server, or
    `*.ghe.com`), GitLab or a self-hosted GitLab. Each needs a token:
-   - GitHub: a fine-grained token with *Pull requests: Read and write*, *Contents: Read*, *Metadata: Read* and
+   - GitHub: a fine-grained token with *Pull requests: Read and write*, *Contents: Read* (*Read and write* to update a branch from its target), *Metadata: Read* and
      *Commit statuses: Read*, or a classic token with `repo`;
    - GitHub Enterprise: a classic token with `repo` (authorized for SAML single sign-on if your organization uses it);
    - GitLab: a personal access token with `api` (`read_api` only reads: no posting).

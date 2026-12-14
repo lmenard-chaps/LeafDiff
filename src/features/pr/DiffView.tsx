@@ -8,6 +8,7 @@ import { api, messageOf, type ConnectorKind, type Draft, type Finding, type NewD
 import { hunkOf, placeOf, rowAt, rowShowing, type DiffRow, type Side } from '@/lib/diff'
 import { draftFromFinding, draftOnRows, suggestionFor } from '@/lib/drafting'
 import { DEFAULT_QUESTION } from '@/lib/items'
+import { useLayout } from '@/lib/layout'
 import { prKey, useQuestion } from '@/lib/queries'
 import { useApp } from '@/lib/store'
 import type { Token } from '@/lib/syntax'
@@ -438,6 +439,8 @@ export const DiffView = memo(function DiffView({
   onText,
 }: DiffViewProps) {
   const coloured = useColouredRows(file.path, rows)
+  const wrap = useLayout((s) => s.wrap)
+  const tabWidth = useLayout((s) => s.tabWidth)
   const items = useMemo(() => itemsByPlace(file.path, rows, findings, threads, drafts, answers), [file.path, rows, findings, threads, drafts, answers])
   // The threads of this file that have no line in this diff: left on an older version, or on the file as a whole
   const elsewhere = useMemo(() => threads.filter((t) => t.path === file.path && rowOf(t, rows) < 0), [threads, file.path, rows])
@@ -490,13 +493,13 @@ export const DiffView = memo(function DiffView({
   }
 
   return (
-    <div className="overflow-x-auto font-mono text-[length:var(--code-size)] leading-[var(--code-line)]">
+    <div className={cn('font-mono text-[length:var(--code-size)] leading-[var(--code-line)]', !wrap && 'overflow-x-auto')} style={{ tabSize: tabWidth }}>
       {above}
       {rows.map((row, i) => {
         const place = placeOf(row)
         if (!place) {
           return (
-            <div key={i} className={cn('min-w-max px-3', row.kind === 'hunk' ? 'bg-muted/60 text-muted-foreground' : 'text-muted-foreground italic')}>
+            <div key={i} className={cn('px-3', wrap ? '[overflow-wrap:anywhere]' : 'min-w-max', row.kind === 'hunk' ? 'bg-muted/60 text-muted-foreground' : 'text-muted-foreground italic')}>
               {row.text}
             </div>
           )
@@ -513,7 +516,7 @@ export const DiffView = memo(function DiffView({
               </span>
             )}
             <span className="w-4 shrink-0 select-none text-center opacity-70">{row.kind === 'add' ? '+' : row.kind === 'del' ? '−' : ''}</span>
-            <span className="whitespace-pre pr-6">{coloured?.[i] ? <Code tokens={coloured[i]} /> : row.text}</span>
+            <span className={wrap ? 'min-w-0 flex-1 pr-6 whitespace-pre-wrap [overflow-wrap:anywhere]' : 'pr-6 whitespace-pre'}>{coloured?.[i] ? <Code tokens={coloured[i]} /> : row.text}</span>
           </>
         )
         const what = row.kind === 'add' ? ' (added)' : row.kind === 'del' ? ' (removed)' : ''
@@ -522,7 +525,7 @@ export const DiffView = memo(function DiffView({
             {interactive ? (
               <button
                 type="button"
-                className={cn('dl', !inSelection && ROW_BG[row.kind])}
+                className={cn('dl', wrap && 'dl-wrap', !inSelection && ROW_BG[row.kind])}
                 aria-pressed={inSelection}
                 aria-label={`Comment on ${file.path} line ${place.line}${what}`}
                 onClick={(e) => click(i, e)}
@@ -530,7 +533,7 @@ export const DiffView = memo(function DiffView({
                 {cells}
               </button>
             ) : (
-              <div className={cn('flex min-w-max', ROW_BG[row.kind])}>{cells}</div>
+              <div className={cn('flex', !wrap && 'min-w-max', ROW_BG[row.kind])}>{cells}</div>
             )}
             {(here || i === hi) && (
               <div className="flex max-w-4xl flex-col gap-2 border-y bg-background px-4 py-2.5 font-sans text-xs leading-[1.375rem]">

@@ -8,6 +8,7 @@ import { PrRequests } from '@/features/requests/Requests'
 import { messageOf, type PrDetail, type PrFile, type PrId } from '@/lib/api'
 import { CHECKS } from '@/lib/checks'
 import { ago } from '@/lib/dates'
+import { ticketKeys, ticketUrl, useJira } from '@/lib/jira'
 import { useLayout } from '@/lib/layout'
 import { prKey } from '@/lib/queries'
 import { openLink } from '@/lib/links'
@@ -120,6 +121,7 @@ function Pane({ id, state }: { id: PrId; state: ReturnType<typeof usePr> }) {
   const setTab = useApp((s) => s.setTab)
   const unpick = useApp((s) => s.unpick)
   const side = useLayout((s) => s.side)
+  const jira = useJira((s) => s.base)
   const toggleSide = useLayout((s) => s.toggleSide)
   // The reviewers' picker, for this pull request only: another one opens with it closed
   const key = `${id.connector}/${id.repo}#${id.number}`
@@ -187,6 +189,19 @@ function Pane({ id, state }: { id: PrId; state: ReturnType<typeof usePr> }) {
               <span className="min-w-0 truncate font-mono text-xs" title={`${pr.headRef} into ${pr.baseRef}`}>
                 {pr.headRef}
               </span>
+              {jira &&
+                ticketKeys(pr.title, pr.headRef).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    title={`Open ${key} in Jira`}
+                    onClick={() => openLink(ticketUrl(jira, key))}
+                    className="inline-flex h-6 items-center gap-1 rounded-full bg-muted px-2.5 font-mono text-xs font-semibold whitespace-nowrap text-foreground hover:bg-accent"
+                  >
+                    {key}
+                    <ExternalLink className="size-3" aria-hidden />
+                  </button>
+                ))}
             </span>
             <h1 className="text-xl leading-[1.3] font-semibold">{pr.title}</h1>
             <Reviewers pr={pr} state={rv} set={setRv} trigger={rvTrigger} />

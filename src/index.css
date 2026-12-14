@@ -499,6 +499,10 @@
   cursor: pointer;
   font: inherit;
 }
+/* Wrapped lines: the row is as wide as the diff, no wider */
+.dl.dl-wrap {
+  min-width: 0;
+}
 .dl .plus {
   opacity: 0;
 }

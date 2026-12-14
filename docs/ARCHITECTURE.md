@@ -92,7 +92,8 @@ closed and neither token reaches the WebView.
 - **GitHub client** (`reqwest`). It uses REST for PRs, files, diffs, checks and reviews, and GraphQL for review
   threads (REST doesn't say whether a thread is resolved).
   - The token is a fine-grained PAT, kept under `com.leafdiff.app` / `connector:<id>`. It needs *Pull requests: read and
-    write*, *Contents: read* and *Metadata: read*, on the repositories you choose. For checks, GitHub's docs disagree
+    write*, *Contents: read* and *Metadata: read*, on the repositories you choose. Updating a branch from its target needs
+    *Contents: read and write*. For checks, GitHub's docs disagree
     on whether a fine-grained token can read the Checks API. If it can't, the app reads the head commit's
     `statusCheckRollup` over GraphQL, with *Commit statuses: read*. We settle this on the first real call.
   - A fine-grained token covers the repositories of one owner (you or one organization). So the tabs show PRs from
