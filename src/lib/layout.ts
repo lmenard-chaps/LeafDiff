@@ -6,6 +6,9 @@ import { create } from 'zustand'
 export type DiffMode = 'one' | 'all'
 /** What Reviews shows when no pull request is open: the board of lanes, or the list at full width */
 export type ClosedView = 'board' | 'list'
+/** How wide a tab character is drawn in a diff, in spaces */
+export const TAB_WIDTHS = [2, 4, 8] as const
+export type TabWidth = (typeof TAB_WIDTHS)[number]
 
 interface Layout {
   side: boolean
@@ -16,6 +19,9 @@ interface Layout {
   /** Whether a pull request's description is unfolded in the Overview */
   description: boolean
   closedView: ClosedView
+  /** Long diff lines go on to the next line, in place of a sideways scroll */
+  wrap: boolean
+  tabWidth: TabWidth
 }
 
 /** The widths a panel can take, in pixels */
@@ -25,7 +31,7 @@ export const LIMITS = {
   fileW: [180, 480],
 } as const
 
-const DEFAULTS: Layout = { side: true, sideW: 384, exW: 460, fileW: 260, diffMode: 'one', description: true, closedView: 'board' }
+const DEFAULTS: Layout = { side: true, sideW: 384, exW: 460, fileW: 260, diffMode: 'one', description: true, closedView: 'board', wrap: false, tabWidth: 4 }
 const KEY = 'leafdiff-layout'
 
 function clamp(key: keyof typeof LIMITS, value: unknown): number {
@@ -46,6 +52,8 @@ function load(): Layout {
         diffMode: s.diffMode === 'all' ? 'all' : 'one',
         description: typeof s.description === 'boolean' ? s.description : DEFAULTS.description,
         closedView: s.closedView === 'list' ? 'list' : 'board',
+        wrap: s.wrap === true,
+        tabWidth: TAB_WIDTHS.find((n) => n === s.tabWidth) ?? DEFAULTS.tabWidth,
       }
     }
   } catch {
@@ -69,13 +77,15 @@ interface LayoutState extends Layout {
   setDiffMode: (mode: DiffMode) => void
   toggleDescription: () => void
   setClosedView: (view: ClosedView) => void
+  setWrap: (wrap: boolean) => void
+  setTabWidth: (width: TabWidth) => void
 }
 
 export const useLayout = create<LayoutState>((set, get) => {
   const change = (patch: Partial<Layout>) => {
     set(patch)
-    const { side, sideW, exW, fileW, diffMode, description, closedView } = get()
-    save({ side, sideW, exW, fileW, diffMode, description, closedView })
+    const { side, sideW, exW, fileW, diffMode, description, closedView, wrap, tabWidth } = get()
+    save({ side, sideW, exW, fileW, diffMode, description, closedView, wrap, tabWidth })
   }
   return {
     ...load(),
@@ -84,5 +94,7 @@ export const useLayout = create<LayoutState>((set, get) => {
     setDiffMode: (diffMode) => change({ diffMode }),
     toggleDescription: () => change({ description: !get().description }),
     setClosedView: (closedView) => change({ closedView }),
+    setWrap: (wrap) => change({ wrap }),
+    setTabWidth: (tabWidth) => change({ tabWidth }),
   }
 })

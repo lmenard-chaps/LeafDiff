@@ -2,12 +2,16 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { memo, useMemo, useState, type MouseEvent } from 'react'
 import { Markdown } from '@/components/Markdown'
 import { Mark, Spinner } from '@/components/Spinner'
+import { SavedReplyButton } from '@/components/SavedReplyButton'
 import { Button } from '@/components/ui/button'
+import { Working } from '@/features/explain/Working'
 import { useAsk } from '@/features/explain/useAsk'
 import { api, messageOf, type ConnectorKind, type Draft, type Finding, type NewDraft, type PrFile, type PrId, type Thread } from '@/lib/api'
 import { hunkOf, placeOf, rowAt, rowShowing, type DiffRow, type Side } from '@/lib/diff'
 import { draftFromFinding, draftOnRows, suggestionFor } from '@/lib/drafting'
 import { DEFAULT_QUESTION } from '@/lib/items'
+import { useLayout } from '@/lib/layout'
+import { insertReply } from '@/lib/savedReplies'
 import { prKey, useQuestion } from '@/lib/queries'
 import { useApp } from '@/lib/store'
 import type { Token } from '@/lib/syntax'
@@ -218,7 +222,7 @@ function InlineAnswer({ id, path, line, questionId, draft }: { id: PrId; path: s
       </div>
       {last && <div className="text-xs text-muted-foreground">{last.question}</div>}
       {answer && <Markdown text={answer} />}
-      {(question.isPending || running) && <Spinner className="size-4" label="Answering" />}
+      {(question.isPending || running) && <Working what={answer ? `${q?.agentType ?? 'The agent'} is still writing…` : `${q?.agentType ?? 'The agent'} is reading the code…`} since={last?.at} />}
       {question.error && <p className="text-xs text-[var(--sev-high)]">{messageOf(question.error)}</p>}
       {q && !running && q.state !== 'done' && <p className="text-xs text-muted-foreground">{q.error ?? `The answer ${q.state}.`}</p>}
       <div className="flex flex-wrap items-center gap-1.5">
@@ -257,6 +261,7 @@ export function Composer({
   canComment,
   canAsk,
   busy,
+  asking,
   error,
   onAdd,
   onAsk,
@@ -269,6 +274,8 @@ export function Composer({
   canComment: boolean
   canAsk: boolean
   busy: boolean
+  /** The question is on its way to the agent */
+  asking?: boolean
   error: unknown
   onAdd: () => void
   onAsk: () => void
@@ -307,6 +314,11 @@ export function Composer({
       />
       <div className="flex flex-wrap items-center justify-end gap-1.5">
         {error ? <span className="mr-auto text-xs text-[var(--sev-high)]">{messageOf(error)}</span> : null}
+        {asking && !error && (
+          <span className="mr-auto">
+            <Working what="Sending your question: the answer will show under the line…" />
+          </span>
+        )}
         {canComment && (
           <Button
             type="button"
@@ -319,6 +331,7 @@ export function Composer({
             Suggest a change
           </Button>
         )}
+        {canComment && <SavedReplyButton disabled={busy} onPick={(body) => setText(insertReply(text, body))} />}
         {canAsk && (
           <Button type="button" size="xs" variant="ghost" disabled={busy} onClick={onAsk}>
             {busy && <Spinner />} Ask Reviewer about this
@@ -377,6 +390,7 @@ function LineComposer({
       canComment={open}
       canAsk={ready && draft.side !== 'old'}
       busy={add.isPending || ask.isPending}
+      asking={ask.isPending}
       error={add.error ?? ask.error}
       onCancel={onDone}
       onAdd={() => add.mutate(draft, { onSuccess: onDone })}
@@ -438,6 +452,8 @@ export const DiffView = memo(function DiffView({
   onText,
 }: DiffViewProps) {
   const coloured = useColouredRows(file.path, rows)
+  const wrap = useLayout((s) => s.wrap)
+  const tabWidth = useLayout((s) => s.tabWidth)
   const items = useMemo(() => itemsByPlace(file.path, rows, findings, threads, drafts, answers), [file.path, rows, findings, threads, drafts, answers])
   // The threads of this file that have no line in this diff: left on an older version, or on the file as a whole
   const elsewhere = useMemo(() => threads.filter((t) => t.path === file.path && rowOf(t, rows) < 0), [threads, file.path, rows])
@@ -490,13 +506,13 @@ export const DiffView = memo(function DiffView({
   }
 
   return (
-    <div className="overflow-x-auto font-mono text-[length:var(--code-size)] leading-[var(--code-line)]">
+    <div className={cn('font-mono text-[length:var(--code-size)] leading-[var(--code-line)]', !wrap && 'overflow-x-auto')} style={{ tabSize: tabWidth }}>
       {above}
       {rows.map((row, i) => {
         const place = placeOf(row)
         if (!place) {
           return (
-            <div key={i} className={cn('min-w-max px-3', row.kind === 'hunk' ? 'bg-muted/60 text-muted-foreground' : 'text-muted-foreground italic')}>
+            <div key={i} className={cn('px-3', wrap ? '[overflow-wrap:anywhere]' : 'min-w-max', row.kind === 'hunk' ? 'bg-muted/60 text-muted-foreground' : 'text-muted-foreground italic')}>
               {row.text}
             </div>
           )
@@ -513,7 +529,7 @@ export const DiffView = memo(function DiffView({
               </span>
             )}
             <span className="w-4 shrink-0 select-none text-center opacity-70">{row.kind === 'add' ? '+' : row.kind === 'del' ? '−' : ''}</span>
-            <span className="whitespace-pre pr-6">{coloured?.[i] ? <Code tokens={coloured[i]} /> : row.text}</span>
+            <span className={wrap ? 'min-w-0 flex-1 pr-6 whitespace-pre-wrap [overflow-wrap:anywhere]' : 'pr-6 whitespace-pre'}>{coloured?.[i] ? <Code tokens={coloured[i]} /> : row.text}</span>
           </>
         )
         const what = row.kind === 'add' ? ' (added)' : row.kind === 'del' ? ' (removed)' : ''
@@ -522,7 +538,7 @@ export const DiffView = memo(function DiffView({
             {interactive ? (
               <button
                 type="button"
-                className={cn('dl', !inSelection && ROW_BG[row.kind])}
+                className={cn('dl', wrap && 'dl-wrap', !inSelection && ROW_BG[row.kind])}
                 aria-pressed={inSelection}
                 aria-label={`Comment on ${file.path} line ${place.line}${what}`}
                 onClick={(e) => click(i, e)}
@@ -530,7 +546,7 @@ export const DiffView = memo(function DiffView({
                 {cells}
               </button>
             ) : (
-              <div className={cn('flex min-w-max', ROW_BG[row.kind])}>{cells}</div>
+              <div className={cn('flex', !wrap && 'min-w-max', ROW_BG[row.kind])}>{cells}</div>
             )}
             {(here || i === hi) && (
               <div className="flex max-w-4xl flex-col gap-2 border-y bg-background px-4 py-2.5 font-sans text-xs leading-[1.375rem]">

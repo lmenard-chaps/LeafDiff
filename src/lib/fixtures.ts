@@ -142,7 +142,7 @@ const detail: PrDetail = {
   state: 'OPEN',
   draft: false,
   author: 'ana',
-  headRef: 'ana/pin-digest',
+  headRef: 'shop-412/pin-digest',
   headSha: SHA,
   baseRef: 'main',
   crossRepository: false,
@@ -652,6 +652,12 @@ export async function answer(command: string, args: Record<string, unknown>): Pr
       updatedHead = 'f'.repeat(40)
       return { headSha: updatedHead }
     }
+    case 'saved_replies':
+      await wait(400)
+      return [
+        { title: 'Add a test', body: 'Please add a test for this.' },
+        { title: 'Needs a ticket', body: 'This goes beyond the pull request: can you open a ticket for it?' },
+      ]
     case 'repo_people':
       // `?people=fail`: the host won't say who is on the repository
       await wait(400)

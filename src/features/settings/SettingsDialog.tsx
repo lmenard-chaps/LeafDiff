@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { open as pickFolder } from '@tauri-apps/plugin-dialog'
-import { Code, Download, FolderGit2, KeyRound, ListChecks, Palette, Users, X } from 'lucide-react'
+import { Code, Download, FolderGit2, KeyRound, ListChecks, MessageSquareQuote, Palette, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Spinner } from '@/components/Spinner'
 import { Button } from '@/components/ui/button'
@@ -11,13 +11,15 @@ import { UpdateSettings } from '@/features/update/UpdateSettings'
 import { CodeColoursSettings } from './CodeColoursSettings'
 import { ReviewersSettings } from './ReviewersSettings'
 import { Choice, Row } from './rows'
+import { SavedRepliesSettings } from './SavedRepliesSettings'
 import { api, inTauri, messageOf, type Connector, type ConnectorKind } from '@/lib/api'
 import { openLink } from '@/lib/links'
 import { fixWorkflows, reviewWorkflows, useConnectors, useRepos, useSettings, useSprocketSession, useWorkflows } from '@/lib/queries'
 import { useApp } from '@/lib/store'
 import { CODE_SIZES, setCodeSize, setTextSize, TEXT_SIZES, useCodeSize, useTextSize, type CodeSize } from '@/lib/textSize'
 import { setTheme, useTheme, type ThemePreference } from '@/lib/theme'
-import { useLayout } from '@/lib/layout'
+import { useJira } from '@/lib/jira'
+import { TAB_WIDTHS, useLayout, type TabWidth } from '@/lib/layout'
 import { cn } from '@/lib/utils'
 
 const SECTIONS = [
@@ -25,6 +27,7 @@ const SECTIONS = [
   { id: 'repositories', label: 'Repositories', icon: FolderGit2 },
   { id: 'reviews', label: 'Reviews', icon: ListChecks },
   { id: 'reviewers', label: 'Reviewers', icon: Users },
+  { id: 'replies', label: 'Saved replies', icon: MessageSquareQuote },
   { id: 'appearance', label: 'Appearance', icon: Palette },
   { id: 'colours', label: 'Code colours', icon: Code },
   { id: 'updates', label: 'Updates', icon: Download },
@@ -59,7 +62,8 @@ function TokenHelp({ provider, web }: { provider: Provider; web: string | null }
       {provider === 'github' && (
         <>
           A fine-grained token for the repositories you review, with <strong>Pull requests: Read and write</strong>,{' '}
-          <strong>Contents: Read</strong> and <strong>Metadata: Read</strong>, and <strong>Commit statuses: Read</strong> for checks. A
+          <strong>Contents: Read</strong> (<strong>Read and write</strong> to update a branch from its target here) and{' '}
+          <strong>Metadata: Read</strong>, and <strong>Commit statuses: Read</strong> for checks. A
           classic token with the <strong>repo</strong> scope works too.
         </>
       )}
@@ -430,7 +434,42 @@ function Reviews() {
         </p>
       </form>
       <Problem error={save.error} />
+      <JiraAddress />
     </div>
+  )
+}
+
+/** Where your Jira is, for the ticket links of a pull request. Kept on this computer; LeafDiff never calls Jira. */
+function JiraAddress() {
+  const base = useJira((s) => s.base)
+  const setBase = useJira((s) => s.setBase)
+  const [typed, setTyped] = useState(base ?? '')
+  const [refused, setRefused] = useState(false)
+  return (
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={(e) => {
+        e.preventDefault()
+        setRefused(!setBase(typed))
+      }}
+    >
+      <Label htmlFor="jira-address">Jira address</Label>
+      <div className="flex max-w-sm gap-2">
+        <Input id="jira-address" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="https://your-company.atlassian.net" aria-invalid={refused} />
+        <Button type="submit" variant="outline">
+          Save
+        </Button>
+      </div>
+      {refused && (
+        <p role="alert" className="text-xs text-[var(--sev-high)]">
+          Not an https address.
+        </p>
+      )}
+      <p className="text-xs text-muted-foreground">
+        A pull request whose title or branch names a ticket (SSCOPS-1234) gets a link to it, beside its branch. LeafDiff only makes the link: it reads nothing from Jira. Leave it
+        empty for no link.
+      </p>
+    </form>
   )
 }
 
@@ -442,6 +481,10 @@ function Appearance() {
   const setClosedView = useLayout((s) => s.setClosedView)
   const diffMode = useLayout((s) => s.diffMode)
   const setDiffMode = useLayout((s) => s.setDiffMode)
+  const wrap = useLayout((s) => s.wrap)
+  const setWrap = useLayout((s) => s.setWrap)
+  const tabWidth = useLayout((s) => s.tabWidth)
+  const setTabWidth = useLayout((s) => s.setTabWidth)
   return (
     <div className="flex flex-col gap-2.5">
       <p className="text-[0.8125rem] leading-[1.55] text-muted-foreground">How LeafDiff looks and opens on this computer.</p>
@@ -489,6 +532,20 @@ function Appearance() {
           ]}
           onChange={setDiffMode}
         />
+      </Row>
+      <Row label="Long lines" hint="In a diff: scroll sideways, or go on to the next line">
+        <Choice
+          label="Long lines"
+          value={wrap ? 'wrap' : 'scroll'}
+          options={[
+            ['scroll', 'Scroll'],
+            ['wrap', 'Wrap'],
+          ]}
+          onChange={(v) => setWrap(v === 'wrap')}
+        />
+      </Row>
+      <Row label="Tab width" hint="How wide a tab character is drawn in a diff, in spaces">
+        <Choice label="Tab width" value={String(tabWidth)} options={TAB_WIDTHS.map((n) => [String(n), String(n)])} onChange={(v) => setTabWidth(Number(v) as TabWidth)} />
       </Row>
     </div>
   )
@@ -544,6 +601,7 @@ export function SettingsDialog() {
             {section === 'repositories' && <Repositories />}
             {section === 'reviews' && <Reviews />}
             {section === 'reviewers' && <ReviewersSettings />}
+            {section === 'replies' && <SavedRepliesSettings />}
             {section === 'appearance' && <Appearance />}
             {section === 'colours' && <CodeColoursSettings />}
             {section === 'updates' && <UpdateSettings />}

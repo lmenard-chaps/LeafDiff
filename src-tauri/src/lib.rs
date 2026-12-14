@@ -9,6 +9,7 @@ mod fix;
 mod forge;
 mod github;
 mod gitlab;
+mod replies;
 mod review;
 mod reviewers;
 mod sprocket;
@@ -66,6 +67,7 @@ pub fn run() {
             status::local_statuses,
             status::set_local_status,
             status::runs_refresh,
+            replies::saved_replies,
             reviewers::repo_people,
             reviewers::people_find,
             reviewers::pr_request_reviewers,

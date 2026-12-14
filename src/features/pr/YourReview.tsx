@@ -3,7 +3,9 @@ import { Check, CircleAlert, Upload, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Spinner } from '@/components/Spinner'
+import { SavedReplyButton } from '@/components/SavedReplyButton'
 import { Button } from '@/components/ui/button'
+import { insertReply } from '@/lib/savedReplies'
 import { api, isAppError, messageOf, type Draft, type PrDetail, type Sent, type Verdict } from '@/lib/api'
 import { hunkOf, rowAt } from '@/lib/diff'
 import { openLink } from '@/lib/links'
@@ -174,9 +176,12 @@ function PublishDialog({
             ))}
           </div>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="submit-summary" className="text-xs font-medium text-muted-foreground">
-              Summary
-            </label>
+            <div className="flex items-center gap-2">
+              <label htmlFor="submit-summary" className="flex-1 text-xs font-medium text-muted-foreground">
+                Summary
+              </label>
+              <SavedReplyButton disabled={busy} onPick={(body) => setSummary(insertReply(summary, body))} />
+            </div>
             <textarea
               id="submit-summary"
               autoFocus

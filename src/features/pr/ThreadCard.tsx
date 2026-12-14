@@ -3,7 +3,9 @@ import { ExternalLink, GripVertical } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { Markdown } from '@/components/Markdown'
 import { Spinner } from '@/components/Spinner'
+import { SavedReplyButton } from '@/components/SavedReplyButton'
 import { Button } from '@/components/ui/button'
+import { insertReply } from '@/lib/savedReplies'
 import { dragSource, useDragging } from '@/features/drag/source'
 import { api, messageOf, type PrId, type Thread } from '@/lib/api'
 import { initials, withQuote } from '@/lib/conversation'
@@ -79,6 +81,7 @@ function ReplyBox({ id, thread, quote, onQuote, onDone }: { id: PrId; thread: Th
       />
       <div className="flex items-center justify-end gap-2">
         {reply.error && <span className="mr-auto text-xs text-[var(--sev-high)]">{messageOf(reply.error)}</span>}
+        <SavedReplyButton disabled={reply.isPending} onPick={(body) => setText(insertReply(text, body))} />
         <Button type="button" size="xs" variant="ghost" disabled={reply.isPending} onClick={onDone}>
           Cancel
         </Button>
