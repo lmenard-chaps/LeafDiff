@@ -498,8 +498,9 @@ export const api = {
   cancelQuestion: (id: string) => call<Question>('sprocket_cancel_question', { id }),
   approvals: () => call<PendingApproval[]>('sprocket_approvals'),
   /** Held `undoSeconds` before it reaches the agent, so `undoApproval` can take it back */
-  decideApproval: (id: string, allow: boolean, by: string, undoSeconds: number) =>
-    call<unknown>('sprocket_decide_approval', { id, allow, by, undoSeconds }),
+  /** `answer`: what a person answers to an agent's question, sent with the approval */
+  decideApproval: (id: string, allow: boolean, by: string, undoSeconds: number, answer?: string) =>
+    call<unknown>('sprocket_decide_approval', { id, allow, by, undoSeconds, reason: answer ?? null }),
   undoApproval: (id: string, by: string) => call<unknown>('sprocket_undo_approval', { id, by }),
 
   fix: (id: PrId) => call<Fix | null>('fix_get', { ...id }),

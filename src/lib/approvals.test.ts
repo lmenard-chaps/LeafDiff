@@ -22,6 +22,13 @@ const ask = (over: Partial<PendingApproval> = {}): PendingApproval => ({
   ...over,
 })
 
+test('a question is named as one, not as a tool to allow', () => {
+  const question = { question: 'Which base branch?', options: [{ label: 'main' }] }
+  assert.equal(titleOf(ask({ toolName: 'AskUserQuestion', input: { questions: [question] } })), 'Code review asks you a question')
+  assert.equal(titleOf(ask({ toolName: 'AskUserQuestion', input: { questions: [question, { question: 'And then?' }] } })), 'Code review asks you questions')
+  assert.equal(titleOf(ask({ toolName: 'AskUserQuestion', input: {} })), 'Code review asks permission to use AskUserQuestion')
+})
+
 test('a key is read as a github.com pull request or one on a host with its port, whichever connector comes first', () => {
   for (const connectors of [[github, gitlab], [gitlab, github]]) {
     assert.deepEqual(prFromKey('acme/shop#412', connectors), { connector: 'gh', repo: 'acme/shop', number: 412 })

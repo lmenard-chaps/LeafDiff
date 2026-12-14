@@ -1,5 +1,6 @@
 // Reading what Sprocket's agents ask: which pull request it is, and what to say of it.
 import type { Connector, PendingApproval, PrId } from './api.ts'
+import { askedQuestions } from './questions.ts'
 
 /** The host and port of a connector, as Sprocket tells hosts apart (`gitlab.acme.net:8443`) */
 function authority(connector: Connector): string {
@@ -46,6 +47,8 @@ export function whatItRuns(a: PendingApproval): string {
 }
 
 export function titleOf(a: PendingApproval): string {
+  const questions = a.kind === 'tool' ? askedQuestions(a.toolName, a.input) : null
+  if (questions) return `${whoAsks(a)} asks you ${questions.length > 1 ? 'questions' : 'a question'}`
   return a.kind === 'tool' ? `${whoAsks(a)} asks permission to use ${a.toolName ?? 'a tool'}` : `${whoAsks(a)} waits for you`
 }
 
