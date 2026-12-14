@@ -475,6 +475,7 @@ pub async fn sprocket_approvals(http: tauri::State<'_, SprocketHttp>) -> Result<
 
 /// Allows or denies what an agent asked. Always `once`: Sprocket never remembers an answer on a pull request, which is
 /// someone else's code. With `undo_seconds` the decision is held that long, and `sprocket_undo_approval` takes it back.
+/// `reason` goes to the agent with the decision: the answer to its question, when it asked one.
 #[tauri::command]
 pub async fn sprocket_decide_approval(
     http: tauri::State<'_, SprocketHttp>,
@@ -482,9 +483,13 @@ pub async fn sprocket_decide_approval(
     allow: bool,
     by: String,
     undo_seconds: Option<u32>,
+    reason: Option<String>,
 ) -> Result<Value> {
     valid_id(&id, "approval")?;
     let mut body = json!({ "decision": if allow { "approve" } else { "reject" }, "by": format!("{SENDER}: {by}"), "scope": "once" });
+    if let Some(reason) = reason.filter(|r| !r.trim().is_empty()) {
+        body["reason"] = json!(reason);
+    }
     if let Some(seconds) = undo_seconds {
         body["undoSeconds"] = json!(seconds.clamp(1, 30));
     }
