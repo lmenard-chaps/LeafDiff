@@ -15,11 +15,29 @@ import { useAddDraft } from '@/features/pr/drafts'
 import { where } from '@/features/pr/places'
 import { usePr } from '@/features/pr/usePr'
 import { useAgentFor, useAsk } from './useAsk'
+import { Working } from './Working'
 
 const STATES: Record<string, string> = {
   failed: 'The answer failed',
   stopped: 'Stopped',
   interrupted: 'Interrupted (Sprocket or its agents stopped)',
+}
+
+/** What you just sent, shown at once: Sprocket can take a few seconds to start the agent, and it isn't in the turns yet */
+function Sent({ text, agent }: { text: string; agent: string }) {
+  const here = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    here.current?.scrollIntoView({ block: 'end' })
+  }, [])
+  return (
+    <div ref={here} className="flex flex-col gap-2">
+      <p className="self-end rounded-lg bg-muted px-3 py-2 text-sm whitespace-pre-wrap">{text}</p>
+      <div className="flex gap-2">
+        <Mark className="mt-1 size-4 shrink-0" />
+        <Working what={`Sending it to ${agent}…`} />
+      </div>
+    </div>
+  )
 }
 
 function Turns({ question }: { question: Question }) {
@@ -39,7 +57,11 @@ function Turns({ question }: { question: Question }) {
               <Mark className="mt-1 size-4 shrink-0" />
               <div className="min-w-0 flex-1">
                 {turn.answer ? <Markdown text={turn.answer} /> : null}
-                {current && question.state === 'running' && <Spinner className="mt-1 size-4" label="Answering" />}
+                {current && question.state === 'running' && (
+                  <div className="mt-1">
+                    <Working what={turn.answer ? `${question.agentType} is still writing…` : `${question.agentType} is reading the code…`} since={turn.at} />
+                  </div>
+                )}
                 {current && question.state !== 'running' && question.state !== 'done' && (
                   <p className="text-xs text-muted-foreground">
                     {STATES[question.state] ?? question.state}
@@ -69,6 +91,7 @@ export function ExplainPanel({ id: prId, item }: { id: PrId; item: Item }) {
   const question = useQuestion(id)
   const queryClient = useQueryClient()
   const [text, setText] = useState('')
+  const [sent, setSent] = useState<string | null>(null)
   const [fromReviewer, setFromReviewer] = useState(false)
 
   const agent = useAgentFor(item)
@@ -117,9 +140,14 @@ export function ExplainPanel({ id: prId, item }: { id: PrId; item: Item }) {
 
   const submit = () => {
     const value = text.trim()
-    if (q && !fresh) followUp.mutate(value || 'Go on.')
-    else ask.mutate(value || DEFAULT_QUESTION)
+    const followingUp = !!q && !fresh
+    const said = value || (followingUp ? 'Go on.' : DEFAULT_QUESTION)
+    setSent(said)
+    if (followingUp) followUp.mutate(said)
+    else ask.mutate(said)
   }
+  // Shown while it is on its way; the turns have it once Sprocket took it
+  const sending = pending && sent !== null
 
   return (
     <aside aria-label="Explanation" style={{ width: exW }} className="enter flex max-w-full shrink-0 flex-col overflow-hidden rounded-[22px] bg-card">
@@ -142,7 +170,12 @@ export function ExplainPanel({ id: prId, item }: { id: PrId; item: Item }) {
         {id && question.isPending ? (
           <Spinner className="size-6" />
         ) : q && !fresh ? (
-          <Turns question={q} />
+          <div className="flex flex-col gap-4">
+            <Turns question={q} />
+            {sending && <Sent text={sent} agent={q.agentType} />}
+          </div>
+        ) : sending ? (
+          <Sent text={sent} agent={agent} />
         ) : (
           <p className="text-sm text-muted-foreground">
             Ask {agent} about this, with the pull request's code at hand. It only reads: it can't change a file or run a command.
@@ -175,7 +208,7 @@ export function ExplainPanel({ id: prId, item }: { id: PrId; item: Item }) {
           rows={3}
           maxLength={4000}
           disabled={running || pending}
-          placeholder={q && !fresh ? 'Ask a follow-up…' : DEFAULT_QUESTION}
+          placeholder={running ? 'You can ask more once this answer is done' : pending ? 'Sending…' : q && !fresh ? 'Ask a follow-up…' : DEFAULT_QUESTION}
           aria-label="Your question"
           className="resize-none rounded-[10px] border border-transparent bg-background px-2.5 py-2 text-sm outline-none focus:border-ring disabled:opacity-60"
         />

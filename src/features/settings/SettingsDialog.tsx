@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { open as pickFolder } from '@tauri-apps/plugin-dialog'
-import { Code, Download, FolderGit2, KeyRound, ListChecks, Palette, Users, X } from 'lucide-react'
+import { Code, Download, FolderGit2, KeyRound, ListChecks, MessageSquareQuote, Palette, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Spinner } from '@/components/Spinner'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { UpdateSettings } from '@/features/update/UpdateSettings'
 import { CodeColoursSettings } from './CodeColoursSettings'
 import { ReviewersSettings } from './ReviewersSettings'
 import { Choice, Row } from './rows'
+import { SavedRepliesSettings } from './SavedRepliesSettings'
 import { api, inTauri, messageOf, type Connector, type ConnectorKind } from '@/lib/api'
 import { openLink } from '@/lib/links'
 import { fixWorkflows, reviewWorkflows, useConnectors, useRepos, useSettings, useSprocketSession, useWorkflows } from '@/lib/queries'
@@ -26,6 +27,7 @@ const SECTIONS = [
   { id: 'repositories', label: 'Repositories', icon: FolderGit2 },
   { id: 'reviews', label: 'Reviews', icon: ListChecks },
   { id: 'reviewers', label: 'Reviewers', icon: Users },
+  { id: 'replies', label: 'Saved replies', icon: MessageSquareQuote },
   { id: 'appearance', label: 'Appearance', icon: Palette },
   { id: 'colours', label: 'Code colours', icon: Code },
   { id: 'updates', label: 'Updates', icon: Download },
@@ -599,6 +601,7 @@ export function SettingsDialog() {
             {section === 'repositories' && <Repositories />}
             {section === 'reviews' && <Reviews />}
             {section === 'reviewers' && <ReviewersSettings />}
+            {section === 'replies' && <SavedRepliesSettings />}
             {section === 'appearance' && <Appearance />}
             {section === 'colours' && <CodeColoursSettings />}
             {section === 'updates' && <UpdateSettings />}

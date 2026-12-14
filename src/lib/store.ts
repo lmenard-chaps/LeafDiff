@@ -59,7 +59,7 @@ interface AppState {
   /** The file whose comment box is open, for a comment on the whole file */
   fileComment: string | null
   settingsOpen: boolean
-  settingsSection: 'accounts' | 'repositories' | 'reviews' | 'reviewers' | 'appearance' | 'colours' | 'updates'
+  settingsSection: 'accounts' | 'repositories' | 'reviews' | 'reviewers' | 'replies' | 'appearance' | 'colours' | 'updates'
   pick: (picked: Picked) => void
   unpick: () => void
   setTab: (tab: PrTab) => void

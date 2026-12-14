@@ -2,13 +2,16 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { memo, useMemo, useState, type MouseEvent } from 'react'
 import { Markdown } from '@/components/Markdown'
 import { Mark, Spinner } from '@/components/Spinner'
+import { SavedReplyButton } from '@/components/SavedReplyButton'
 import { Button } from '@/components/ui/button'
+import { Working } from '@/features/explain/Working'
 import { useAsk } from '@/features/explain/useAsk'
 import { api, messageOf, type ConnectorKind, type Draft, type Finding, type NewDraft, type PrFile, type PrId, type Thread } from '@/lib/api'
 import { hunkOf, placeOf, rowAt, rowShowing, type DiffRow, type Side } from '@/lib/diff'
 import { draftFromFinding, draftOnRows, suggestionFor } from '@/lib/drafting'
 import { DEFAULT_QUESTION } from '@/lib/items'
 import { useLayout } from '@/lib/layout'
+import { insertReply } from '@/lib/savedReplies'
 import { prKey, useQuestion } from '@/lib/queries'
 import { useApp } from '@/lib/store'
 import type { Token } from '@/lib/syntax'
@@ -219,7 +222,7 @@ function InlineAnswer({ id, path, line, questionId, draft }: { id: PrId; path: s
       </div>
       {last && <div className="text-xs text-muted-foreground">{last.question}</div>}
       {answer && <Markdown text={answer} />}
-      {(question.isPending || running) && <Spinner className="size-4" label="Answering" />}
+      {(question.isPending || running) && <Working what={answer ? `${q?.agentType ?? 'The agent'} is still writing…` : `${q?.agentType ?? 'The agent'} is reading the code…`} since={last?.at} />}
       {question.error && <p className="text-xs text-[var(--sev-high)]">{messageOf(question.error)}</p>}
       {q && !running && q.state !== 'done' && <p className="text-xs text-muted-foreground">{q.error ?? `The answer ${q.state}.`}</p>}
       <div className="flex flex-wrap items-center gap-1.5">
@@ -258,6 +261,7 @@ export function Composer({
   canComment,
   canAsk,
   busy,
+  asking,
   error,
   onAdd,
   onAsk,
@@ -270,6 +274,8 @@ export function Composer({
   canComment: boolean
   canAsk: boolean
   busy: boolean
+  /** The question is on its way to the agent */
+  asking?: boolean
   error: unknown
   onAdd: () => void
   onAsk: () => void
@@ -308,6 +314,11 @@ export function Composer({
       />
       <div className="flex flex-wrap items-center justify-end gap-1.5">
         {error ? <span className="mr-auto text-xs text-[var(--sev-high)]">{messageOf(error)}</span> : null}
+        {asking && !error && (
+          <span className="mr-auto">
+            <Working what="Sending your question: the answer will show under the line…" />
+          </span>
+        )}
         {canComment && (
           <Button
             type="button"
@@ -320,6 +331,7 @@ export function Composer({
             Suggest a change
           </Button>
         )}
+        {canComment && <SavedReplyButton disabled={busy} onPick={(body) => setText(insertReply(text, body))} />}
         {canAsk && (
           <Button type="button" size="xs" variant="ghost" disabled={busy} onClick={onAsk}>
             {busy && <Spinner />} Ask Reviewer about this
@@ -378,6 +390,7 @@ function LineComposer({
       canComment={open}
       canAsk={ready && draft.side !== 'old'}
       busy={add.isPending || ask.isPending}
+      asking={ask.isPending}
       error={add.error ?? ask.error}
       onCancel={onDone}
       onAdd={() => add.mutate(draft, { onSuccess: onDone })}

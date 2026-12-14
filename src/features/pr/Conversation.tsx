@@ -3,7 +3,9 @@ import { ExternalLink, GripVertical } from 'lucide-react'
 import { useState } from 'react'
 import { Markdown } from '@/components/Markdown'
 import { Spinner } from '@/components/Spinner'
+import { SavedReplyButton } from '@/components/SavedReplyButton'
 import { Button } from '@/components/ui/button'
+import { insertReply } from '@/lib/savedReplies'
 import { dragSource, useDragging } from '@/features/drag/source'
 import { api, messageOf, type Note, type PrDetail, type PrId, type Run } from '@/lib/api'
 import { badgeOf, convMeta, entries, noteTone, verdictText, withQuote, type ConvFilter, type Entry } from '@/lib/conversation'
@@ -166,6 +168,7 @@ function Composer({ id, pr, quote, onQuote }: { id: PrId; pr: PrDetail; quote: Q
           <span className={cn('flex-1 text-xs', post.error ? 'text-[var(--sev-high)]' : 'text-muted-foreground')}>
             {post.error ? messageOf(post.error) : 'Posted right away on the pull request, outside your pending review'}
           </span>
+          <SavedReplyButton disabled={post.isPending} onPick={(body) => setText(insertReply(text, body))} />
           <Button type="submit" size="sm" disabled={!ready} title="Ctrl Enter">
             {post.isPending && <Spinner />} Comment
           </Button>

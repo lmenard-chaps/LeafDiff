@@ -448,6 +448,8 @@ export const api = {
   prUpdateBranch: (id: PrId, method: UpdateMethod, headSha: string) => call<{ headSha: string | null }>('pr_update_branch', { ...id, method, headSha }),
   /** Who can be asked for a review on the repository */
   repoPeople: (connector: string, repo: string) => call<Person[]>('repo_people', { connector, repo }),
+  /** Your saved replies on GitHub, to copy into LeafDiff's own */
+  savedReplies: (connector: string) => call<{ title: string; body: string }[]>('saved_replies', { connector }),
   /** A person on the host, by username or name */
   peopleFind: (connector: string, query: string) => call<Person[]>('people_find', { connector, query }),
   /** Asks these people for a review, on the host at once: who it asks now, by login */
